@@ -2,21 +2,22 @@
 
 Do rascunho à venda: checklists com dependências para lançar produtos, com os prazos contados para trás a partir da data de lançamento.
 
-![Contagem regressiva dos lançamentos e a linha do tempo de um deles, com o caminho crítico](docs/inicio.png)
+![Quadro com a contagem de cada lançamento e, embaixo, a linha do tempo de um deles com o caminho crítico](docs/inicio.png)
 
 A loja, os produtos, as pessoas e os canais são fictícios. Não há integração com nenhum sistema externo.
 
 ## O que faz
 
-- **Contagem**: todos os lançamentos ativos, com os dias úteis que faltam, a data prevista no ritmo atual e a folga.
+- **Contagem**: um quadro de partidas com os lançamentos ativos, os dias úteis que faltam, a data prevista no ritmo atual e a folga. Nas outras telas ele encolhe para uma linha, com o lançamento mais apertado.
 - **Linha do tempo**: o que foi feito, o que está previsto, o prazo de cada item e o caminho crítico. O trecho depois do prazo aparece hachurado.
 - **Portões**: cada fase termina num portão, que alguém libera. O último é o próprio lançamento.
 - **Ficha que conclui itens**: um item pode ter uma regra, como “GTIN preenchido” ou “margem de ao menos 40%”, e se conclui sozinho quando a ficha a cumpre.
 - **Setores**: o que está atrasado, vai atrasar ou ficou sem folga, separando o que depende do setor do que espera por outro.
 - **Modelos** para produto próprio, revenda e escala (ampliar um produto que já vende), com editor e histórico de versões.
+- **Lançamentos** em andamento, lançados e cancelados na mesma régua de tempo, com a data marcada e a real.
 - **Calendário** com feriados nacionais e folgas da loja, que entram na conta dos prazos.
 
-![Setores: o que cada um precisa fazer e quem está segurando a fila](docs/setores.png)
+![Setores lado a lado, como portões: o que cada um precisa fazer e quem está segurando a fila](docs/setores.png)
 
 ![Editor de modelo, com cada item posicionado em dias antes do lançamento](docs/modelo.png)
 
@@ -55,7 +56,7 @@ Para desenvolver, `pnpm dev` abre a interface em http://localhost:5173 com a API
 - Os feriados são os nacionais. Carnaval, Corpus Christi e feriados locais entram como folga da loja.
 - As fotos são uma quantidade informada na ficha, sem envio de imagem.
 - Os alertas aparecem na tela; nada é enviado por e-mail ou mensagem.
-- Não há login: quem assina a ação é escolhido no menu.
+- Não há login: quem assina a ação é escolhido no quadro.
 
 ## Estrutura
 
