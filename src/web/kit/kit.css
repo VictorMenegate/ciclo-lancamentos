@@ -3,8 +3,10 @@
 :root {
   color-scheme: light dark; interpolate-size: allow-keywords;
   /* Quadro: escuro nos dois temas. */
-  --grafite: #1d2126; --grafite-2: #2d333a; --grafite-linha: #353c44; --trilho: #4b545e; --q-texto: #eaeef1; --q-mudo: #a3aeb8; --q-ruim: #ff8b7e;
-  --ambar: #ffb52e; --sobre-ambar: #1d2126;
+  --grafite: #1d2126; --grafite-2: #2d333a; --grafite-linha: #353c44; --trilho: #4b545e; --ferro: #6c7985; --q-texto: #eaeef1; --q-mudo: #a3aeb8; --q-ruim: #ff8b7e;
+  --ambar: #ffb02e; --sobre-ambar: #1d2126;
+  /* Céus: âmbar de perto, azul de longe; as seis faixas são os meses do calendário. */
+  --ceu-ambar: #ffb02e; --sol-ambar: #ffc768; --noite: #1c3f5c; --f1: #ffb02e; --f2: #ffc870; --f3: #ffe3b5; --f4: #d9e6ef; --f5: #b3cddf; --f6: #8fb4cf; --sobre-faixa: #17202a; --pista: #ffffff59;
   /* Área de trabalho. */
   --area: #dde5ec; --face: #f4f7f9; --face-2: #e7edf2; --linha: #c3ced8; --borda: #7d8d9b; --parado: #566573; --texto: #17202a; --mudo: #4a5866;
   --acao: #1d2126; --sobre-acao: #fff; --aviso: #7a4d00; --ruim: #b3201a; --estouro: #cf3027;
@@ -15,6 +17,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --grafite: #0b0e11; --grafite-2: #1c2228; --grafite-linha: #252c33;
+    --ceu-ambar: #f0a021; --sol-ambar: #f7b545; --noite: #12293c; --f1: #8f5608; --f2: #704a16; --f3: #4e4028; --f4: #2f3f4d; --f5: #25384a; --f6: #1b2f42; --sobre-faixa: #f2f6f9; --pista: #ffffff1c;
     --area: #18212a; --face: #1f2a34; --face-2: #293642; --linha: #384754; --borda: #758797; --parado: #93a6b6; --texto: #e8eef3; --mudo: #a7b5c2;
     --acao: #ffb52e; --sobre-acao: #1d2126; --aviso: #ffc257; --ruim: #ff8f83; --estouro: #f0594c;
     --critico-traco: #ffc65c; --livre: #7ba2c4; --feita: #536779;
@@ -44,22 +47,22 @@ select { appearance: none; background-image: linear-gradient(45deg, #0000 50%, c
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { padding: 0 0 6px; }
 .f2, .f3, .f4 { display: grid; gap: 14px; grid-template-columns: 2fr 1fr; } .f2-igual { grid-template-columns: 1fr 1fr; } .f3 { grid-template-columns: repeat(3, 1fr); } .f4 { grid-template-columns: repeat(4, 1fr); }
 
-.abas { display: flex; gap: 2px; } .abas button { border: 0; background: none; padding: 0 16px; height: 40px; border-radius: 3px 3px 0 0; color: var(--mudo); cursor: pointer; white-space: nowrap; } .abas button:hover { color: var(--texto); } .abas span { display: inline-grid; } .abas span::after { content: attr(data-rotulo); font-weight: 700; height: 0; visibility: hidden; overflow: hidden; } .abas [aria-selected=true] { background: var(--face); color: var(--texto); font-weight: 700; } .abas button:focus-visible { outline-offset: -3px; }
+.abas { display: flex; gap: 2px; } .abas button { border: 0; background: none; padding: 0 18px; min-height: 40px; font-size: 16px; color: var(--mudo); cursor: pointer; white-space: nowrap; } .abas button:hover { color: var(--texto); } .abas span { display: inline-grid; } .abas span::after { content: attr(data-rotulo); font-weight: 700; height: 0; visibility: hidden; overflow: hidden; } .abas [aria-selected=true] { background: var(--face); color: var(--texto); font-weight: 700; } .abas button:focus-visible { outline-offset: -3px; }
 
 .palheta { display: inline-flex; gap: 2px; font-family: var(--mono); font-weight: 600; } .palheta i { font-style: normal; width: 1.02em; height: 1.44em; display: grid; place-items: center; border-radius: 2px; color: var(--ambar); background: linear-gradient(#0000 calc(50% - .5px), var(--grafite) 0 calc(50% + .5px), #0000 0), var(--grafite-2); }
-.cabeca { display: flex; align-items: baseline; gap: 6px 18px; flex-wrap: wrap; padding: 24px var(--lado) 18px; } .cabeca p { color: var(--mudo); } .cabeca .acoes { margin-left: auto; align-self: center; } .cabeca h1 a { color: var(--mudo); font-weight: 500; text-decoration: none; margin-right: 6px; } .cabeca h1 a:hover { color: var(--texto); text-decoration: underline; text-decoration-thickness: 2px; }
+.palheta-g { font-size: min(47cqh, calc(53cqw / var(--casas))); font-family: Chivo, sans-serif; font-weight: 800; gap: .04em; } .palheta-g i { position: relative; width: .66em; height: 1.04em; border-radius: .05em; line-height: 1; letter-spacing: -.02em; padding-bottom: .04em; color: var(--ceu); background: linear-gradient(#ffffff14 50%, transparent 0), var(--grafite); animation: palheta .32s ease-out; transform-origin: 50% 50%; } .palheta-g i::before { content: ''; position: absolute; inset: calc(50% - .012em) 0 auto; height: .024em; background: var(--ceu); } .palheta-g i::after { content: ''; position: absolute; inset: calc(50% - .07em) -.012em auto; height: .14em; border-inline: .035em solid var(--ferro); } @keyframes palheta { from { transform: scaleY(.1); } }
 .vazio { padding: 28px var(--lado); font-size: 19px; color: var(--mudo); } .vazio .btn { margin-left: 10px; } .erro { margin: 0 var(--lado) 16px; padding: 12px 16px; border-radius: 3px; background: var(--ambar); color: var(--sobre-ambar); font-weight: 600; } main > .erro:first-child { margin-top: 20px; }
 .carregando { display: flex; gap: 3px; padding: 28px var(--lado); } .carregando i { width: 26px; height: 38px; border-radius: 2px; background: var(--grafite-2); animation: vira .7s infinite alternate; } .carregando i:nth-child(2) { animation-delay: .1s; } .carregando i:nth-child(3) { animation-delay: .2s; } .carregando i:nth-child(4) { animation-delay: .3s; } .carregando i:nth-child(5) { animation-delay: .4s; } @keyframes vira { to { transform: scaleY(.5); opacity: .5; } }
 
 .janela { display: flex; flex-direction: column; min-height: 0; } .janela > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 6px 0 20px; min-height: 56px; background: var(--grafite); color: var(--q-texto); flex: none; } .janela > header h2 { font-size: 20px; padding: 10px 0; }
 .fechar { width: 44px; height: 44px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; border-radius: 3px; flex: none; } .fechar svg { width: 14px; stroke: currentcolor; stroke-width: 1.8; } .fechar:hover { background: var(--grafite-2); } .fechar:focus-visible { outline-color: var(--ambar); outline-offset: -4px; }
 .janela-corpo { padding: 18px 20px 22px; display: grid; gap: 18px; align-content: start; overflow-y: auto; flex: 1; min-height: 0; } .janela > footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--linha); flex: none; }
-dialog { border: 0; padding: 0; border-radius: 4px; background: var(--face); color: inherit; width: min(520px, calc(100vw - 24px)); max-height: 88dvh; overflow: hidden; box-shadow: 0 18px 50px #0006; } dialog[open] { display: flex; animation: entra .16s ease-out; } dialog > .janela { flex: 1; min-width: 0; } @keyframes entra { from { transform: scale(.97); opacity: 0; } } dialog::backdrop { background: #0b0e1199; }
+dialog { border: 0; padding: 0; border-radius: 4px; background: var(--face); color: inherit; width: min(520px, calc(100vw - 24px)); max-height: 88dvh; overflow: hidden; box-shadow: 0 18px 50px #0006; } dialog[open] { display: flex; animation: entra .16s ease-out; } dialog > .janela { flex: 1; min-width: 0; } @keyframes entra { from { transform: scale(.97); opacity: 0; } } dialog.com-arte { width: min(800px, calc(100vw - 24px)); } dialog::backdrop { background: #0b0e1199; }
 .lateral { width: 372px; background: var(--face); border-left: 1px solid var(--borda); overflow-y: auto; } .lateral:focus { outline: none; } .lateral.janela { overflow: hidden; }
 .avisos[popover] { position: fixed; inset: auto 20px 20px auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible; display: grid; gap: 6px; } .avisos:not(:popover-open) { display: none; } .aviso { background: var(--grafite); color: var(--q-texto); padding: 12px 16px; border-radius: 3px; max-width: 400px; font-weight: 550; box-shadow: 0 6px 24px #0005, 0 0 0 1px var(--grafite-linha); animation: entra .16s ease-out; } .aviso-ruim, .aviso-aviso { background: var(--ambar); color: var(--sobre-ambar); }
 
 @media (max-width: 900px) {
-  :root { --lado: 16px; } h1 { font-size: 26px; } .cabeca { padding: 20px var(--lado) 14px; }
+  :root { --lado: 16px; } h1 { font-size: 26px; } 
   .btn, .btn-p { height: 44px; font-size: 15px; } .btn-p { min-width: 44px; } .abas button { height: 44px; } input:not([type=checkbox], [type=radio]), select, textarea { min-height: 44px; font-size: 16px; }
   .f4 { grid-template-columns: 1fr 1fr; }
   dialog { width: 100vw; max-width: none; margin: auto 0 0; border-radius: 6px 6px 0 0; max-height: 92dvh; } .janela > footer .btn { flex: 1; padding: 0 10px; } .janela > footer .cresce { display: none; }

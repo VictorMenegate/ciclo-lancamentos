@@ -4,11 +4,13 @@ import { roteiro } from '../../core/plano.ts'
 import { descreverCondicao } from '../../core/regras.ts'
 import { CAMPOS, type Campo as CampoFicha, type Conteudo, type FaseModelo, type ItemModelo } from '../../core/tipos.ts'
 import type { Versao } from '../../server/repo.ts'
-import { TIPOS, diasUteis, plural, useApp, type ModeloResumo } from '../contexto.ts'
+import { FogueteDeitado } from '../Arte.tsx'
+import { TIPOS, plural, useApp, type ModeloResumo } from '../contexto.ts'
 import { api, useDados } from '../kit/api.ts'
 import { centavos, data } from '../kit/formato.ts'
-import { Botao, Cabeca, Campo, Dialogo, ESTREITO, Estado, Lateral, Selo, tentar, useMidia } from '../kit/ui.tsx'
+import { Botao, Campo, Dialogo, ESTREITO, Estado, Lateral, Selo, tentar, useMidia } from '../kit/ui.tsx'
 
+const COR = { proprio: 'ambar', revenda: 'claro', escala: 'aco' } as const
 interface Modelo { id: number; nome: string; tipo: ModeloResumo['tipo']; versoes: Versao[] }
 const chaveNova = (prefixo: string, usadas: string[]) => { let n = 1; while (usadas.includes(`${prefixo}-${n}`)) n++; return `${prefixo}-${n}` }
 
@@ -42,16 +44,21 @@ function Edicao({ m, aoPublicar }: { m: Modelo; aoPublicar: () => Promise<void> 
 
   return (
     <>
-      <Cabeca titulo={<><a href="#/modelos">Modelos</a> {m.nome}</>} sub={<>{TIPOS[m.tipo]}, v{atual.numero}{r.total > 0 && `, ${diasUteis(r.total)} do começo ao lançamento`}</>}>
-        {mudou && <Botao tipo="fantasma" onClick={() => setC(atual.conteudo)}>Descartar</Botao>}
-        <Botao tipo="primario" disabled={!mudou || erros.length > 0} onClick={() => setNota('')}>Publicar v{atual.numero + 1}</Botao>
-      </Cabeca>
+      <div className="prancheta prancheta-editor">
+        <header>
+          <p className="projeto-dias"><b>{r.total || '?'}</b><span>dias úteis</span></p>
+          <div><a href="#/modelos">Modelos</a><h1>{m.nome}</h1><p>{TIPOS[m.tipo]}, v{atual.numero}</p></div>
+          <div className="acoes">{mudou && <Botao tipo="fantasma" onClick={() => setC(atual.conteudo)}>Descartar</Botao>}
+            <Botao tipo="ambar" disabled={!mudou || erros.length > 0} onClick={() => setNota('')}>Publicar v{atual.numero + 1}</Botao></div>
+        </header>
+        <FogueteDeitado cor={COR[m.tipo]} aoIr={(chave) => document.getElementById(`fase-${chave}`)?.scrollIntoView({ block: 'start' })} fases={c.fases.map((f) => ({ chave: f.chave, nome: f.nome, peso: 3 + c.itens.filter((t) => t.fase === f.chave).reduce((s, t) => s + (t.dias || 0), 0) }))} />
+      </div>
       {erros.length > 0 && <ul className="erro erros" role="alert">{erros.map((e) => <li key={e}>{e}</li>)}</ul>}
       <div className="palco">
         <div className="editor" style={{ ['--cinco' as string]: `${500 / Math.max(r.total, 5)}%` }}>
           <div className="editor-linha editor-topo" aria-hidden="true"><span>Item</span><span>Setor</span><span>Dias</span><span className="regua">{r.total > 0 && Array.from({ length: Math.floor(r.total / passo) + 1 }, (_, i) => i * passo).map((d) => <i key={d} style={{ right: `${(d / r.total) * 100}%` }}>{d ? `T−${d}` : 'T'}</i>)}</span><span /></div>
           {c.fases.map((f, i) => (
-            <section key={f.chave}>
+            <section key={f.chave} id={`fase-${f.chave}`}>
               <div className="editor-fase">
                 <input aria-label="Nome da fase" maxLength={40} value={f.nome} onChange={(e) => mudarFase(f.chave, { nome: e.target.value })} />
                 <Botao pequeno tipo="fantasma" aria-label={`Subir ${f.nome}`} disabled={i === 0} onClick={() => moverFase(i, -1)}>↑</Botao>

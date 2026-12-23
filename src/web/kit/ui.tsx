@@ -10,11 +10,8 @@ export function useMidia(consulta: string) {
 export const ESTREITO = '(max-width: 900px)'
 
 /** Contagem em palhetas, como nos quadros de partidas. */
-export const Palheta = (p: { texto: string }) => (
-  <span className="palheta" role="img" aria-label={p.texto}>{[...p.texto].map((c, i) => <i key={i} aria-hidden="true">{c}</i>)}</span>
-)
-export const Cabeca = (p: { titulo: ReactNode; sub?: ReactNode; children?: ReactNode }) => (
-  <header className="cabeca"><h1>{p.titulo}</h1>{p.sub && <p>{p.sub}</p>}{p.children && <div className="acoes">{p.children}</div>}</header>
+export const Palheta = (p: { texto: string; grande?: boolean }) => (
+  <span className={`palheta ${p.grande ? 'palheta-g' : ''}`} style={{ ['--casas' as string]: p.texto.length }} role="img" aria-label={p.texto}>{[...p.texto].map((c, i) => <i key={`${i}${c}`} aria-hidden="true">{c}</i>)}</span>
 )
 export function Botao({ tipo = 'comum', pequeno, className = '', ...r }: ButtonHTMLAttributes<HTMLButtonElement> & { tipo?: 'comum' | 'primario' | 'ambar' | 'perigo' | 'fantasma'; pequeno?: boolean }) {
   return <button type="button" {...r} className={`btn btn-${tipo} ${pequeno ? 'btn-p' : ''} ${className}`} />
@@ -35,7 +32,7 @@ export const Abas = <T extends string>(p: { itens: { id: T; rotulo: string; cont
     <button type="button" role="tab" aria-selected={i.id === p.atual} key={i.id} onClick={() => p.aoTrocar(i.id)}><span data-rotulo={i.rotulo}>{i.rotulo}</span>{i.conta !== undefined && <b>{i.conta}</b>}</button>
   ))}</div>
 )
-interface Janela { titulo: string; aoFechar: () => void; children: ReactNode; pe?: ReactNode }
+interface Janela { titulo: string; /** Painel ilustrado ao lado do conteúdo. */ arte?: ReactNode; aoFechar: () => void; children: ReactNode; pe?: ReactNode }
 const Miolo = (p: Janela) => (
   <><header><h2>{p.titulo}</h2><button type="button" className="fechar" aria-label="Fechar" onClick={p.aoFechar}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2 2 8 8M10 2l-8 8" /></svg></button></header><div className="janela-corpo">{p.children}</div>{p.pe && <footer>{p.pe}</footer>}</>
 )
@@ -43,8 +40,8 @@ export function Dialogo(p: Janela) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { if (!ref.current!.open) ref.current!.showModal() }, [])
   return (
-    <dialog ref={ref} aria-label={p.titulo} onCancel={(e) => { e.preventDefault(); p.aoFechar() }} onMouseDown={(e) => { if (e.target === ref.current) p.aoFechar() }}>
-      <div className="janela"><Miolo {...p} /></div>
+    <dialog ref={ref} className={p.arte ? 'com-arte' : undefined} aria-label={p.titulo} onCancel={(e) => { e.preventDefault(); p.aoFechar() }} onMouseDown={(e) => { if (e.target === ref.current) p.aoFechar() }}>
+      {p.arte}<div className="janela"><Miolo {...p} /></div>
     </dialog>
   )
 }

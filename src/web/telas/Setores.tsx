@@ -1,6 +1,7 @@
 import type { Alerta } from '../../core/alertas.ts'
+import { Hangar, Paisagem } from '../Arte.tsx'
 import { curta, plural, useApp } from '../contexto.ts'
-import { Cabeca, type Tom } from '../kit/ui.tsx'
+import type { Tom } from '../kit/ui.tsx'
 
 function situacao(a: Alerta): [string, Tom] {
   if (a.gravidade === 'conferir') return ['Conferir ficha', 'aviso']
@@ -28,18 +29,21 @@ export function Setores() {
     )
   }
   return (
-    <>
-      <Cabeca titulo="Setores" sub={vez.length ? `${plural(vez.length, 'item pede', 'itens pedem')} ação agora` : 'Tudo em dia'} />
-      <div className="portoes" style={{ gridTemplateColumns: portoes.map((p) => p.agir.length || p.esperar.length ? 'minmax(172px, 1fr)' : 'minmax(120px, .6fr)').join(' ') }}>
-        {portoes.map((p) => (
-          <section key={p.id} className={`portao ${p.agir.length ? 'com-vez' : p.esperar.length ? '' : 'em-dia'}`}>
-            <header><h2>{p.nome}</h2><b aria-label={`${p.agir.length} para agir`}>{p.agir.length}</b>
-              <p>{p.segura ? `segura ${plural(p.segura, 'item', 'itens')} de outros` : p.agir.length ? 'para agir' : p.esperar.length ? 'esperando outros' : 'em dia'}</p></header>
-            {p.agir.length > 0 && <ul>{p.agir.map(item)}</ul>}
-            {p.esperar.length > 0 && <details open><summary>{p.esperar.length} esperando</summary><ul>{p.esperar.map(item)}</ul></details>}
-          </section>
-        ))}
+    <div className="setores">
+      <header className="patio ceu-longe"><Paisagem /><h1>{vez.length ? plural(vez.length, 'item pede ação', 'itens pedem ação') : 'Tudo em dia'}</h1></header>
+      <div className="portoes" style={{ ['--setores' as string]: portoes.length }}>
+        {portoes.map((p) => {
+          const porta = p.agir.length ? 'aberta' : p.esperar.length ? 'meia' : 'fechada'
+          return (
+            <section key={p.id} className={`portao portao-${porta}`}>
+              <header><Hangar porta={porta} numero={p.agir.length || p.esperar.length} caixas={p.segura} />
+                <div><h2>{p.nome}</h2><p>{p.segura ? `segura ${plural(p.segura, 'item', 'itens')} de outros` : p.agir.length ? 'para agir' : p.esperar.length ? 'esperando outros' : 'em dia'}</p></div></header>
+              {p.agir.length > 0 && <ul>{p.agir.map(item)}</ul>}
+              {p.esperar.length > 0 && <details open><summary>{p.esperar.length} esperando</summary><ul>{p.esperar.map(item)}</ul></details>}
+            </section>
+          )
+        })}
       </div>
-    </>
+    </div>
   )
 }

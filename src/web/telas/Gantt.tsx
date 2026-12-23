@@ -8,7 +8,7 @@ import { MESES, curta, plural, useApp, type Detalhe } from '../contexto.ts'
 import { ESTREITO, useMidia } from '../kit/ui.tsx'
 
 const EIXO = 46
-const BARRA = 14
+const BARRA = 16
 
 type Linha = { tipo: 'fase'; id: string; fase: Fase; fechada: boolean } | { tipo: 'item'; id: string; t: Tarefa } | { tipo: 'portao'; id: string; fase: Fase }
 /** Trecho desenhado, em dias corridos a partir do começo do gráfico; `fim` é exclusivo. */
@@ -30,7 +30,7 @@ export function Gantt({ l, plano, escolhido, aoAbrir }: { l: Detalhe; plano: Pla
   const estreito = useMidia(ESTREITO)
   // Só com a tela travada a caixa tem altura própria; fora disso ela é a altura do próprio gráfico.
   const travada = useMidia('(min-width: 901px) and (min-height: 620px)')
-  const LINHA = estreito ? 44 : 28
+  const LINHA = estreito ? 44 : 30
   const [apontado, setFoco] = useState<string | null>(null)
   const foco = apontado ?? escolhido
   const encerrado = l.situacao !== 'ativo'
@@ -165,7 +165,7 @@ export function Gantt({ l, plano, escolhido, aoAbrir }: { l: Detalhe; plano: Pla
             if (!ts.length) return null
             const de = Math.min(...ts.map((t) => t.de)) * w
             const fim = Math.max(...ts.map((t) => t.fim)) * w
-            return <g key={r.id}><rect className={r.fase.liberadaEm ? 'b-feita' : 'b-livre'} x={de} y={y + 4} width={fim - de} height={BARRA - 8} rx="1" /><path className={`losango ${r.fase.liberadaEm ? 'aberto' : ''}`} d={`M${fim},${y}l7,7l-7,7l-7,-7z`} /></g>
+            return <g key={r.id}><rect className={r.fase.liberadaEm ? 'b-feita' : 'b-livre'} x={de} y={y + 4} width={fim - de} height={BARRA - 8} rx="1" /><path className={`losango ${r.fase.liberadaEm ? 'aberto' : ''}`} d={`M${fim},${y}l8,8l-8,8l-8,-8z`} /></g>
           }
           const t = trecho(r.id)
           if (!t) return null
@@ -178,15 +178,15 @@ export function Gantt({ l, plano, escolhido, aoAbrir }: { l: Detalhe; plano: Pla
           const marco = t.prazo !== null && <line className="prazo" x1={t.prazo * w} x2={t.prazo * w} y1={y - 3} y2={y + BARRA + 3} />
           if (r.tipo === 'portao') {
             const cx = t.fim * w
-            return <g key={r.id} className="alvo" {...ponteiro}>{titulo}{prazo}{marco}<path className={`losango ${r.fase.liberadaEm ? 'aberto' : critico ? 'critico' : ''}`} d={`M${cx},${y}l7,7l-7,7l-7,-7z`} /></g>
+            return <g key={r.id} className="alvo" {...ponteiro}>{titulo}{prazo}{marco}<path className={`losango ${r.fase.liberadaEm ? 'aberto' : critico ? 'critico' : ''}`} d={`M${cx},${y}l8,8l-8,8l-8,-8z`} /></g>
           }
           const classe = r.t.estado === 'feita' ? 'b-feita' : r.t.estado === 'dispensada' ? 'b-dispensada' : `${critico ? 'b-critico' : 'b-livre'} ${r.t.estado === 'pendente' ? 'b-pendente' : ''}`
           const estouro = t.prazo !== null && t.prazo < t.fim ? Math.max(t.prazo, t.de) : null
           return (
             <g key={r.id} className="alvo" {...ponteiro}>
               {titulo}{prazo}
-              <rect className={classe} x={t.de * w + 1} y={y + 0.5} width={Math.max((t.fim - t.de) * w - 2, 4)} height={BARRA - 1} rx="2" />
-              {estouro !== null && <rect fill={`url(#${hachura})`} x={estouro * w + 1} y={y + 0.5} width={(t.fim - estouro) * w - 2} height={BARRA - 1} rx="2" />}
+              <rect className={classe} x={t.de * w + 1} y={y + 0.5} width={Math.max((t.fim - t.de) * w - 2, 4)} height={BARRA - 1} rx="3" />
+              {estouro !== null && <rect fill={`url(#${hachura})`} x={estouro * w + 1} y={y + 0.5} width={(t.fim - estouro) * w - 2} height={BARRA - 1} rx="3" />}
               {marco}
             </g>
           )

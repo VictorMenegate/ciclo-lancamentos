@@ -40,3 +40,5 @@ export const situacaoDe = (folga: number) => folga < 0 ? `Atrasa ${plural(-folga
 export const tomDaFolga = (folga: number) => folga < 0 ? 'ruim' : folga === 0 ? 'aviso' : 'neutro'
 export const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 export const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+/** Parte do trabalho já feita, de 0 a 1. */
+export const progresso = (l: Resumo) => { const t = l.fases.reduce((s, f) => s + f.dias, 0); return t ? l.fases.reduce((s, f) => s + f.feitos, 0) / t : 0 }

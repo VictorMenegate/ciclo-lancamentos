@@ -3,13 +3,13 @@ import { criarCalendario } from '../core/calendario.ts'
 import { Ctx, type Base, type Resumo } from './contexto.ts'
 import { useDados } from './kit/api.ts'
 import { useRota } from './kit/rota.ts'
-import { Cabeca, Estado, Vazio } from './kit/ui.tsx'
+import { Estado } from './kit/ui.tsx'
 import { Quadro } from './Quadro.tsx'
 import { Calendario } from './telas/Calendario.tsx'
 import { Carteira } from './telas/Carteira.tsx'
 import { NovoLancamento } from './telas/Dialogos.tsx'
 import { Editor } from './telas/Editor.tsx'
-import { Lancamento } from './telas/Lancamento.tsx'
+import { Lancamento, Vago } from './telas/Lancamento.tsx'
 import { Modelos } from './telas/Modelos.tsx'
 import { Setores } from './telas/Setores.tsx'
 
@@ -40,11 +40,11 @@ export function App() {
     if (a === 'lancamentos') return <Carteira />
     if (a === 'modelos') return b ? <Editor key={b} id={Number(b)} /> : <Modelos />
     if (a === 'calendario') return <Calendario />
-    return <><Cabeca titulo="Página não encontrada" /><Vazio><a href="#/">Voltar à contagem</a></Vazio></>
+    return <Vago titulo="Nada nesta plataforma"><a className="btn btn-primario" href="#/">Ir para a contagem</a></Vago>
   }
   return (
     <div className={`app ${inicio || (a === 'modelos' && b) ? 'app-fixo' : ''}`}>
-      <Quadro cheio={inicio} ativos={ativos} atual={alvo} pessoas={base.dados?.pessoas ?? []} por={por} aoTrocar={trocar} aoCriar={() => setNovo(true)} pronto={!!lista.dados}
+      <Quadro cheio={inicio} ativos={ativos} pessoas={base.dados?.pessoas ?? []} por={por} aoTrocar={trocar}
         conta={ativos.flatMap((l) => l.alertas).filter((x) => !x.espera.length).length} />
       <main>
         <Estado carregando={!base.dados || !lista.dados} erro={base.erro ?? lista.erro}>

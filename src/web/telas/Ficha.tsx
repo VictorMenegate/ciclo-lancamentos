@@ -88,7 +88,7 @@ export function Ficha({ l, aoSalvar }: { l: Detalhe; aoSalvar: () => Promise<unk
       {bloco('Embalado', ['pesoG', 'alturaMm', 'larguraMm', 'comprimentoMm'], <div className="f4">{campo('pesoG', 'Peso (g)', { modo: 'numeric' })}{campo('alturaMm', 'Altura (mm)', { modo: 'numeric' })}{campo('larguraMm', 'Largura (mm)', { modo: 'numeric' })}{campo('comprimentoMm', 'Compr. (mm)', { modo: 'numeric' })}</div>)}
       {bloco('Preço', ['custo', 'preco', 'margem'], <div className="f3">{campo('custo', 'Custo (R$)', { modo: 'decimal' })}{campo('preco', 'Preço (R$)', { modo: 'decimal' })}<p className="margem">Margem bruta<b>{m === null ? 'sem dados' : `${m}%`}</b></p></div>)}
       {bloco('Venda', ['fotos', 'estoque'], <div className="f2 f2-igual">{campo('fotos', 'Fotos', { modo: 'numeric' })}{campo('estoque', 'Estoque', { modo: 'numeric' })}</div>)}
-      <div className="ficha-pe"><p><b>{prontas} de {regras.length}</b> itens cumpridos pela ficha</p>{ativo && <Botao type="submit" tipo="primario" disabled={!sujo || Object.keys(erros).length > 0}>Salvar ficha</Botao>}</div>
+      <div className="ficha-pe"><div className="cumpridos"><b>{prontas}<small>/{regras.length}</small></b><span className="cubos" aria-hidden="true">{regras.map((x, i) => <i key={x.chave} className={i < prontas ? 'ok' : ''} />)}</span><p>itens cumpridos pela ficha</p></div>{ativo && <Botao type="submit" tipo="primario" disabled={!sujo || Object.keys(erros).length > 0}>Salvar ficha</Botao>}</div>
     </form>
   )
 }

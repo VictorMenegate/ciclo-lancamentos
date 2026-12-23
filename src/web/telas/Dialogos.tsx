@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react'
 import { diaValido, somarDias } from '../../core/calendario.ts'
 import { iniciarExecucao, planejar, type Plano } from '../../core/plano.ts'
 import type { Versao } from '../../server/repo.ts'
-import { diasUteis, plural, useApp, type Detalhe, type ModeloResumo } from '../contexto.ts'
+import { Foguete, Paisagem, ceuDe } from '../Arte.tsx'
+import { contagem, diasUteis, plural, useApp, type Detalhe, type ModeloResumo } from '../contexto.ts'
 import { api, useDados } from '../kit/api.ts'
 import { data } from '../kit/formato.ts'
 import { ir } from '../kit/rota.ts'
-import { Botao, Campo, Dialogo, tentar } from '../kit/ui.tsx'
+import { Botao, Campo, Dialogo, Palheta, tentar } from '../kit/ui.tsx'
 
 /** Diz se a data cabe e oferece a primeira que caberia. */
 function Cabe({ plano, aoUsar }: { plano: Plano; aoUsar: (d: string) => void }) {
@@ -20,6 +21,13 @@ function Cabe({ plano, aoUsar }: { plano: Plano; aoUsar: (d: string) => void }) 
   )
 }
 
+/** A plataforma enquanto se escolhe a data: contagem, céu e carga mudam junto. */
+const Previa = (p: { nome: string; faltam: number | null; fases: string[]; atrasa: boolean }) => (
+  <div className={`cena previa ceu-${ceuDe({ situacao: 'ativo', faltam: p.faltam ?? 99 })}`}><Paisagem />
+    <Palheta grande texto={p.faltam === null ? 'T−??' : contagem(p.faltam)} />
+    <Foguete nome={p.nome} atrasa={p.atrasa} estagios={p.fases.map((nome) => ({ nome, dias: 1, feitos: 0, liberada: false }))} /></div>
+)
+
 export function MudarData({ l, plano, aoFechar, aoMudar }: { l: Detalhe; plano: Plano; aoFechar: () => void; aoMudar: () => Promise<unknown> }) {
   const { base, cal, por } = useApp()
   const [dia, setDia] = useState(plano.folga < 0 ? plano.primeiraData : l.data)
@@ -28,7 +36,7 @@ export function MudarData({ l, plano, aoFechar, aoMudar }: { l: Detalhe; plano: 
   const novo = useMemo(() => valido ? planejar({ exec: l.exec, lancamento: dia, hoje: base.hoje, cal }) : null, [valido, dia, l, base.hoje, cal])
   const salvar = () => tentar(async () => { await api(`/api/lancamentos/${l.id}/data`, 'PUT', { data: dia, motivo, por }); await aoMudar(); aoFechar() }, 'Data alterada')
   return (
-    <Dialogo titulo="Mudar data" aoFechar={aoFechar} pe={<><Botao onClick={aoFechar}>Voltar</Botao><Botao tipo="primario" disabled={!valido || !motivo.trim() || dia === l.data} onClick={salvar}>Salvar</Botao></>}>
+    <Dialogo titulo="Mudar data" arte={<Previa nome={l.ficha.nome} faltam={valido ? cal.contar(base.hoje, dia) : null} fases={l.exec.fases.map((f) => f.nome)} atrasa={!!novo && novo.folga < 0} />} aoFechar={aoFechar} pe={<><Botao onClick={aoFechar}>Voltar</Botao><Botao tipo="primario" disabled={!valido || !motivo.trim() || dia === l.data} onClick={salvar}>Salvar</Botao></>}>
       <Campo rotulo="Lançamento" dica={`Hoje está em ${data(l.data)}`}>{(i) => <input id={i} type="date" min={somarDias(base.hoje, 1)} value={dia} onChange={(e) => setDia(e.target.value)} />}</Campo>
       {novo && <Cabe plano={novo} aoUsar={setDia} />}
       <Campo rotulo="Motivo">{(i) => <input id={i} maxLength={200} value={motivo} onChange={(e) => setMotivo(e.target.value)} />}</Campo>
@@ -61,7 +69,7 @@ export function NovoLancamento({ aoFechar }: { aoFechar: () => void }) {
     ir(`/l/${id}`)
   }, 'Lançamento criado')
   return (
-    <Dialogo titulo="Novo lançamento" aoFechar={aoFechar} pe={<><Botao onClick={aoFechar}>Voltar</Botao><Botao tipo="primario" disabled={!f.nome.trim() || !valido || !versao} onClick={criar}>Criar</Botao></>}>
+    <Dialogo titulo="Novo lançamento" arte={<Previa nome={f.nome} faltam={valido ? cal.contar(base.hoje, f.data) : null} fases={versao?.conteudo.fases.map((x) => x.nome) ?? ['']} atrasa={!!plano && plano.folga < 0} />} aoFechar={aoFechar} pe={<><Botao onClick={aoFechar}>Voltar</Botao><Botao tipo="primario" disabled={!f.nome.trim() || !valido || !versao} onClick={criar}>Criar</Botao></>}>
       <Campo rotulo="Produto">{(i) => <input id={i} autoFocus maxLength={80} value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} />}</Campo>
       <div className="f2 f2-igual">
         <Campo rotulo="SKU">{(i) => <input id={i} maxLength={30} value={f.sku} onChange={(e) => setF({ ...f, sku: e.target.value.toUpperCase() })} />}</Campo>

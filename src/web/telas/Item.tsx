@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { impedimento, lerExecucao, type Acao } from '../../core/fluxo.ts'
 import type { Plano } from '../../core/plano.ts'
 import { descreverCondicao, faltas } from '../../core/regras.ts'
-import { plural, useApp, type Detalhe } from '../contexto.ts'
+import { comSinal, useApp, type Detalhe } from '../contexto.ts'
 import { api } from '../kit/api.ts'
 import { data } from '../kit/formato.ts'
 import { Botao, Campo, Lateral, Selo, avisar, tentar, type Tom } from '../kit/ui.tsx'
@@ -51,17 +51,16 @@ export function Item({ l, plano, id, aoFechar, aoAbrir, aoMudar }: { l: Detalhe;
           : botao({ tipo: 'reabrir', chave: id }, 'Reabrir')
     ) : aberta ? botao({ tipo: 'liberar', fase: fase!.chave }, ultima ? 'Lançar produto' : 'Liberar portão', 'primario') : botao({ tipo: 'fechar', fase: fase!.chave }, 'Fechar portão'))}>
       <div className="linha-flex"><Selo tom={selo[1]}>{selo[0]}</Selo><Selo>{setor(t?.setor ?? fase!.setor)}</Selo>{ativo && no.critico && <Selo>Caminho crítico</Selo>}{ativo && no.atrasado && <Selo tom="ruim">Atrasado</Selo>}</div>
-      <dl className="fatos">
-        {aberta && ativo ? <>
+      <div className={`placa ${aberta && ativo ? no.folga! < 0 ? 'placa-ruim' : no.critico ? 'placa-critica' : '' : ''}`}>
+        {aberta && ativo && <p className="placa-folga"><b>{comSinal(no.folga!)}</b><span>{Math.abs(no.folga!) === 1 ? 'dia' : 'dias'} de folga</span></p>}
+        <dl className="fatos">
+          {aberta && ativo ? <div><dt>Previsto</dt><dd>{data(no.projetado)}</dd></div> : <>
+            {t?.iniciadaEm && <div><dt>Começou</dt><dd>{data(t.iniciadaEm)}</dd></div>}
+            {(t?.concluidaEm ?? fase?.liberadaEm) && <div><dt>{t ? 'Encerrou' : 'Liberado'}</dt><dd>{data((t?.concluidaEm ?? fase?.liberadaEm)!)}</dd></div>}
+          </>}
           <div><dt>Prazo</dt><dd>{data(no.prazo)}</dd></div>
-          <div><dt>Previsto</dt><dd>{data(no.projetado)}</dd></div>
-          <div><dt>Folga</dt><dd className={no.folga! < 0 ? 'tom-ruim' : ''}>{plural(no.folga!, 'dia', 'dias').replace('-', '−')}</dd></div>
-        </> : <>
-          {t?.iniciadaEm && <div><dt>Começou</dt><dd>{data(t.iniciadaEm)}</dd></div>}
-          {(t?.concluidaEm ?? fase?.liberadaEm) && <div><dt>{t ? 'Encerrou' : 'Liberado'}</dt><dd>{data((t?.concluidaEm ?? fase?.liberadaEm)!)}</dd></div>}
-          <div><dt>Prazo</dt><dd>{data(no.prazo)}</dd></div>
-        </>}
-      </dl>
+        </dl>
+      </div>
       {t?.motivo && <p>Dispensado: {t.motivo}</p>}
       {motivo !== null && <Campo rotulo="Por que dispensar?">{(i) => <input id={i} autoFocus maxLength={200} value={motivo} onChange={(e) => setMotivo(e.target.value)} />}</Campo>}
       {porRegra && <section><h3>Conclui com a ficha</h3><ul className="condicoes">{t.regra.map((c) => { const f = faltas([c], l.ficha); return <li key={c.campo} className={f.length ? '' : 'ok'}>{f[0] ?? descreverCondicao(c)}</li> })}</ul></section>}
