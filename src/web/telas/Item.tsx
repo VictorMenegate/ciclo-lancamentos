@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { impedimento, lerExecucao, type Acao } from '../../core/fluxo.ts'
 import type { Plano } from '../../core/plano.ts'
 import { descreverCondicao, faltas } from '../../core/regras.ts'
-import { diasUteis, useApp, type Detalhe } from '../contexto.ts'
+import { plural, useApp, type Detalhe } from '../contexto.ts'
 import { api } from '../kit/api.ts'
 import { data } from '../kit/formato.ts'
-import { Botao, Campo, Dialogo, Selo, avisar, tentar, type Tom } from '../kit/ui.tsx'
+import { Botao, Campo, Lateral, Selo, avisar, tentar, type Tom } from '../kit/ui.tsx'
 import { marcaDe, type Marca } from './Gantt.tsx'
 
 const SELO: Record<Marca, [string, Tom]> = {
-  feita: ['Feito', 'bom'], dispensada: ['Dispensado', 'neutro'], conferir: ['Conferir a ficha', 'ruim'], andamento: ['Em andamento', 'destaque'], livre: ['Pode começar', 'destaque'], espera: ['Esperando', 'neutro'],
+  feita: ['Feito', 'bom'], dispensada: ['Dispensado', 'neutro'], conferir: ['Conferir a ficha', 'ruim'], andamento: ['Em andamento', 'aviso'], livre: ['Pode começar', 'destaque'], espera: ['Esperando', 'neutro'],
 }
 
 export function Item({ l, plano, id, aoFechar, aoAbrir, aoMudar }: { l: Detalhe; plano: Plano; id: string; aoFechar: () => void; aoAbrir: (id: string) => void; aoMudar: () => Promise<unknown> }) {
@@ -45,17 +45,17 @@ export function Item({ l, plano, id, aoFechar, aoAbrir, aoMudar }: { l: Detalhe;
   const porRegra = !!t?.regra.length
 
   return (
-    <Dialogo titulo={leitura.nome(id)} aoFechar={aoFechar} pe={ativo && (t ? (
+    <Lateral titulo={leitura.nome(id)} aoFechar={aoFechar} pe={ativo && (t ? (
       motivo !== null ? <><Botao onClick={() => setMotivo(null)}>Voltar</Botao><Botao tipo="primario" disabled={!motivo.trim()} onClick={() => agir({ tipo: 'dispensar', chave: id, motivo })}>Dispensar</Botao></>
         : aberta ? <><Botao tipo="fantasma" onClick={() => setMotivo('')}>Dispensar</Botao>{t.estado === 'pendente' && botao({ tipo: 'iniciar', chave: id }, 'Começar', porRegra ? 'primario' : 'comum')}{porRegra ? <a className="btn btn-comum" href={`#/l/${l.id}/ficha`}>Abrir ficha</a> : botao({ tipo: 'concluir', chave: id }, 'Concluir', 'primario')}</>
           : botao({ tipo: 'reabrir', chave: id }, 'Reabrir')
     ) : aberta ? botao({ tipo: 'liberar', fase: fase!.chave }, ultima ? 'Lançar produto' : 'Liberar portão', 'primario') : botao({ tipo: 'fechar', fase: fase!.chave }, 'Fechar portão'))}>
-      <div className="linha-flex"><Selo tom={selo[1]}>{selo[0]}</Selo><Selo>{setor(t?.setor ?? fase!.setor)}</Selo>{ativo && no.critico && <Selo tom="aviso">Caminho crítico</Selo>}{ativo && no.atrasado && <Selo tom="ruim">Atrasado</Selo>}</div>
+      <div className="linha-flex"><Selo tom={selo[1]}>{selo[0]}</Selo><Selo>{setor(t?.setor ?? fase!.setor)}</Selo>{ativo && no.critico && <Selo>Caminho crítico</Selo>}{ativo && no.atrasado && <Selo tom="ruim">Atrasado</Selo>}</div>
       <dl className="fatos">
         {aberta && ativo ? <>
           <div><dt>Prazo</dt><dd>{data(no.prazo)}</dd></div>
           <div><dt>Previsto</dt><dd>{data(no.projetado)}</dd></div>
-          <div><dt>Folga</dt><dd className={no.folga! < 0 ? 'tom-ruim' : ''}>{diasUteis(no.folga!).replace('-', '−')}</dd></div>
+          <div><dt>Folga</dt><dd className={no.folga! < 0 ? 'tom-ruim' : ''}>{plural(no.folga!, 'dia', 'dias').replace('-', '−')}</dd></div>
         </> : <>
           {t?.iniciadaEm && <div><dt>Começou</dt><dd>{data(t.iniciadaEm)}</dd></div>}
           {(t?.concluidaEm ?? fase?.liberadaEm) && <div><dt>{t ? 'Encerrou' : 'Liberado'}</dt><dd>{data((t?.concluidaEm ?? fase?.liberadaEm)!)}</dd></div>}
@@ -71,12 +71,12 @@ export function Item({ l, plano, id, aoFechar, aoAbrir, aoMudar }: { l: Detalhe;
           <Botao type="submit" disabled={Number(dias) === t.dias}>Salvar</Botao>
         </form>
       )}
-      <div className="grade g2">
+      <div className="vizinhos">
         {leitura.grafo.get(id)!.length > 0 && <section><h3>Depois de</h3>{nos(leitura.grafo.get(id)!)}</section>}
         {depois.length > 0 && <section><h3>Destrava</h3>{nos(depois)}</section>}
       </div>
       {ativo && (reabrir ?? fechar) && <p className="mudo">{reabrir ?? fechar}</p>}
       {ativo && aberta && esperando.length > 0 && <p className="mudo">Começa em {data(no.cedo)}, se nada mudar.</p>}
-    </Dialogo>
+    </Lateral>
   )
 }

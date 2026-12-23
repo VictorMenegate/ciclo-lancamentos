@@ -1,58 +1,29 @@
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
-import { useRota } from './rota.ts'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
 export type Tom = 'neutro' | 'bom' | 'aviso' | 'ruim' | 'destaque'
 
-export function Casca(p: { nome: string; itens: { para: string; rotulo: string; conta?: number }[]; children: ReactNode; rodape?: ReactNode }) {
-  const { caminho } = useRota()
-  return (
-    <div className="casca">
-      <aside className="trilho">
-        <a className="marca" href="#/"><i aria-hidden="true" />{p.nome}</a>
-        <nav aria-label="Principal">
-          {p.itens.map((i) => {
-            const ativo = i.para === '/' ? caminho === '/' : caminho === i.para || caminho.startsWith(`${i.para}/`)
-            return <a key={i.para} href={`#${i.para}`} aria-current={ativo ? 'page' : undefined}>{i.rotulo}{i.conta ? <b>{i.conta}</b> : null}</a>
-          })}
-        </nav>
-        {p.rodape && <div className="trilho-pe">{p.rodape}</div>}
-      </aside>
-      <main>{p.children}</main>
-    </div>
-  )
+/** Repete a consulta de mídia do CSS onde a composição muda de componente, não só de estilo. */
+export function useMidia(consulta: string) {
+  const ouvir = useCallback((f: () => void) => { const m = matchMedia(consulta); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [consulta])
+  return useSyncExternalStore(ouvir, () => matchMedia(consulta).matches)
 }
-export const Topo = (p: { titulo: string; sub?: ReactNode; children?: ReactNode }) => (
-  <header className="topo"><div><h1>{p.titulo}</h1>{p.sub && <p>{p.sub}</p>}</div><div className="acoes">{p.children}</div></header>
+export const ESTREITO = '(max-width: 900px)'
+
+/** Contagem em palhetas, como nos quadros de partidas. */
+export const Palheta = (p: { texto: string }) => (
+  <span className="palheta" role="img" aria-label={p.texto}>{[...p.texto].map((c, i) => <i key={i} aria-hidden="true">{c}</i>)}</span>
 )
-export function Botao({ tipo = 'comum', pequeno, className = '', ...r }: ButtonHTMLAttributes<HTMLButtonElement> & { tipo?: 'comum' | 'primario' | 'perigo' | 'fantasma'; pequeno?: boolean }) {
+export const Cabeca = (p: { titulo: ReactNode; sub?: ReactNode; children?: ReactNode }) => (
+  <header className="cabeca"><h1>{p.titulo}</h1>{p.sub && <p>{p.sub}</p>}{p.children && <div className="acoes">{p.children}</div>}</header>
+)
+export function Botao({ tipo = 'comum', pequeno, className = '', ...r }: ButtonHTMLAttributes<HTMLButtonElement> & { tipo?: 'comum' | 'primario' | 'ambar' | 'perigo' | 'fantasma'; pequeno?: boolean }) {
   return <button type="button" {...r} className={`btn btn-${tipo} ${pequeno ? 'btn-p' : ''} ${className}`} />
 }
 export const Selo = (p: { tom?: Tom; children: ReactNode }) => <span className={`selo selo-${p.tom ?? 'neutro'}`}>{p.children}</span>
-export const Cartao = (p: { titulo?: ReactNode; acao?: ReactNode; className?: string; children: ReactNode }) => (
-  <section className={`cartao ${p.className ?? ''}`}>{(p.titulo || p.acao) && <header><h2>{p.titulo}</h2>{p.acao}</header>}{p.children}</section>
-)
-export const Numeros = (p: { itens: { rotulo: string; valor: ReactNode; nota?: ReactNode; tom?: Tom }[] }) => (
-  <dl className="numeros">{p.itens.map((i) => <div key={i.rotulo}><dt>{i.rotulo}</dt><dd>{i.valor}</dd>{i.nota && <small className={`tom-${i.tom ?? 'neutro'}`}>{i.nota}</small>}</div>)}</dl>
-)
-export interface Coluna<T> { titulo: string; ver: (l: T) => ReactNode; num?: boolean; largura?: string }
-export function Tabela<T>(p: { linhas: T[]; colunas: Coluna<T>[]; chave: (l: T) => string | number; aoAbrir?: (l: T) => void; vazio?: string }) {
-  if (!p.linhas.length) return <Vazio>{p.vazio ?? 'Nada por aqui'}</Vazio>
-  return (
-    <div className="rolagem"><table>
-      <thead><tr>{p.colunas.map((c, i) => <th key={i} className={c.num ? 'num' : ''} style={{ width: c.largura }}>{c.titulo}</th>)}</tr></thead>
-      <tbody>{p.linhas.map((l) => (
-        <tr key={p.chave(l)} className={p.aoAbrir ? 'abre' : ''} tabIndex={p.aoAbrir ? 0 : undefined}
-          onClick={p.aoAbrir && ((e) => { if (!(e.target as HTMLElement).closest('button,a,input,select')) p.aoAbrir!(l) })}
-          onKeyDown={p.aoAbrir && ((e) => { if (e.key === 'Enter' && e.target === e.currentTarget) p.aoAbrir!(l) })}>
-          {p.colunas.map((c, i) => <td key={i} className={c.num ? 'num' : ''}>{c.ver(l)}</td>)}
-        </tr>))}</tbody>
-    </table></div>
-  )
-}
 export const Vazio = (p: { children: ReactNode }) => <div className="vazio">{p.children}</div>
 export function Estado(p: { carregando: boolean; erro?: string; children: ReactNode }) {
   if (p.erro) return <div className="erro" role="alert">{p.erro}</div>
-  if (p.carregando) return <div className="carregando" role="status" aria-label="Carregando"><i /><i /><i /></div>
+  if (p.carregando) return <div className="carregando" role="status" aria-label="Carregando"><i /><i /><i /><i /><i /></div>
   return <>{p.children}</>
 }
 export function Campo(p: { rotulo: string; dica?: string; children: (id: string) => ReactNode }) {
@@ -64,14 +35,31 @@ export const Abas = <T extends string>(p: { itens: { id: T; rotulo: string; cont
     <button type="button" role="tab" aria-selected={i.id === p.atual} key={i.id} onClick={() => p.aoTrocar(i.id)}><span data-rotulo={i.rotulo}>{i.rotulo}</span>{i.conta !== undefined && <b>{i.conta}</b>}</button>
   ))}</div>
 )
-export function Dialogo(p: { titulo: string; aoFechar: () => void; children: ReactNode; pe?: ReactNode; largo?: boolean }) {
+interface Janela { titulo: string; aoFechar: () => void; children: ReactNode; pe?: ReactNode }
+const Miolo = (p: Janela) => (
+  <><header><h2>{p.titulo}</h2><button type="button" className="fechar" aria-label="Fechar" onClick={p.aoFechar}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2 2 8 8M10 2l-8 8" /></svg></button></header><div className="janela-corpo">{p.children}</div>{p.pe && <footer>{p.pe}</footer>}</>
+)
+export function Dialogo(p: Janela) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { if (!ref.current!.open) ref.current!.showModal() }, [])
   return (
-    <dialog ref={ref} className={p.largo ? 'largo' : ''} aria-label={p.titulo} onCancel={(e) => { e.preventDefault(); p.aoFechar() }} onMouseDown={(e) => { if (e.target === ref.current) p.aoFechar() }}>
-      <div className="dialogo"><header><h2>{p.titulo}</h2><Botao tipo="fantasma" pequeno aria-label="Fechar" onClick={p.aoFechar}>×</Botao></header><div className="dialogo-corpo">{p.children}</div>{p.pe && <footer>{p.pe}</footer>}</div>
+    <dialog ref={ref} aria-label={p.titulo} onCancel={(e) => { e.preventDefault(); p.aoFechar() }} onMouseDown={(e) => { if (e.target === ref.current) p.aoFechar() }}>
+      <div className="janela"><Miolo {...p} /></div>
     </dialog>
   )
+}
+/** Detalhe ao lado do que foi escolhido. Sem largura para os dois, vira diálogo. */
+export function Lateral(p: Janela) {
+  return useMidia(ESTREITO) ? <Dialogo {...p} /> : <Encostado {...p} />
+}
+function Encostado(p: Janela) {
+  const ref = useRef<HTMLElement>(null)
+  const [antes] = useState(() => document.activeElement)
+  useLayoutEffect(() => {
+    if (!ref.current!.contains(document.activeElement)) ref.current!.focus({ preventScroll: true })
+    return () => { if (antes instanceof HTMLElement) antes.focus({ preventScroll: true }) }
+  }, [antes])
+  return <aside ref={ref} tabIndex={-1} className="lateral janela" aria-label={p.titulo} onKeyDown={(e) => { if (e.key === 'Escape') p.aoFechar() }}><Miolo {...p} /></aside>
 }
 
 type Aviso = { id: number; texto: string; tom: Tom }

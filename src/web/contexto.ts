@@ -23,6 +23,8 @@ export interface Contexto {
   por: string
   setor: (id: number) => string
   recarregar: () => Promise<unknown>
+  /** Abre o diálogo de novo lançamento. */
+  criar: () => void
 }
 export const Ctx = createContext<Contexto | null>(null)
 export const useApp = () => useContext(Ctx)!
@@ -33,3 +35,8 @@ export const diasUteis = (n: number) => plural(n, 'dia útil', 'dias úteis')
 export const comSinal = (n: number) => n < 0 ? `−${-n}` : n > 0 ? `+${n}` : '0'
 /** Contagem regressiva: T−12 antes, T+3 depois da data. */
 export const contagem = (n: number) => `T${n >= 0 ? '−' : '+'}${String(Math.abs(n)).padStart(2, '0')}`
+/** Situação em poucas palavras, como a última coluna de um quadro de partidas. */
+export const situacaoDe = (folga: number) => folga < 0 ? `Atrasa ${plural(-folga, 'dia', 'dias')}` : folga === 0 ? 'Sem folga' : `${plural(folga, 'dia', 'dias')} de folga`
+export const tomDaFolga = (folga: number) => folga < 0 ? 'ruim' : folga === 0 ? 'aviso' : 'neutro'
+export const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+export const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']

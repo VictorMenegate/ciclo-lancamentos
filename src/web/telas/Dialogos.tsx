@@ -63,7 +63,7 @@ export function NovoLancamento({ aoFechar }: { aoFechar: () => void }) {
   return (
     <Dialogo titulo="Novo lançamento" aoFechar={aoFechar} pe={<><Botao onClick={aoFechar}>Voltar</Botao><Botao tipo="primario" disabled={!f.nome.trim() || !valido || !versao} onClick={criar}>Criar</Botao></>}>
       <Campo rotulo="Produto">{(i) => <input id={i} autoFocus maxLength={80} value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} />}</Campo>
-      <div className="grade g3">
+      <div className="f2 f2-igual">
         <Campo rotulo="SKU">{(i) => <input id={i} maxLength={30} value={f.sku} onChange={(e) => setF({ ...f, sku: e.target.value.toUpperCase() })} />}</Campo>
         <Campo rotulo="Lançamento">{(i) => <input id={i} type="date" min={somarDias(base.hoje, 1)} value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} />}</Campo>
       </div>

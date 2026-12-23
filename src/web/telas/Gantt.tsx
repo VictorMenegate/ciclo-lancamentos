@@ -1,15 +1,14 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { diasEntre, somarDias, type Dia } from '../../core/calendario.ts'
+import { diasEntre, semana, somarDias, type Dia } from '../../core/calendario.ts'
 import { conferir, lerExecucao } from '../../core/fluxo.ts'
 import { idPortao } from '../../core/grafo.ts'
 import type { Plano } from '../../core/plano.ts'
 import type { Fase, Tarefa } from '../../core/tipos.ts'
-import { curta, useApp, type Detalhe } from '../contexto.ts'
+import { MESES, curta, plural, useApp, type Detalhe } from '../contexto.ts'
+import { ESTREITO, useMidia } from '../kit/ui.tsx'
 
-const LINHA = 26
-const EIXO = 40
+const EIXO = 46
 const BARRA = 14
-const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
 type Linha = { tipo: 'fase'; id: string; fase: Fase; fechada: boolean } | { tipo: 'item'; id: string; t: Tarefa } | { tipo: 'portao'; id: string; fase: Fase }
 /** Trecho desenhado, em dias corridos a partir do começo do gráfico; `fim` é exclusivo. */
@@ -22,19 +21,24 @@ export function marcaDe(t: Tarefa, l: Detalhe, espera: boolean): Marca {
   return espera ? 'espera' : 'livre'
 }
 
-export function Gantt({ l, plano, aoAbrir }: { l: Detalhe; plano: Plano; aoAbrir: (id: string) => void }) {
+export function Gantt({ l, plano, escolhido, aoAbrir }: { l: Detalhe; plano: Plano; escolhido: string | null; aoAbrir: (id: string) => void }) {
   const { base, cal, setor } = useApp()
   const { exec } = l
   const caixa = useRef<HTMLDivElement>(null)
   const hachura = useId()
-  const [largura, setLargura] = useState(0)
-  const [foco, setFoco] = useState<string | null>(null)
+  const [{ largura, alto }, setCaixa] = useState({ largura: 0, alto: 0 })
+  const estreito = useMidia(ESTREITO)
+  // Só com a tela travada a caixa tem altura própria; fora disso ela é a altura do próprio gráfico.
+  const travada = useMidia('(min-width: 901px) and (min-height: 620px)')
+  const LINHA = estreito ? 44 : 28
+  const [apontado, setFoco] = useState<string | null>(null)
+  const foco = apontado ?? escolhido
   const encerrado = l.situacao !== 'ativo'
   const [fechadas, setFechadas] = useState(() => new Set(encerrado ? [] : exec.fases.filter((f) => f.liberadaEm).map((f) => f.chave)))
   const leitura = useMemo(() => lerExecucao(exec), [exec])
 
   useLayoutEffect(() => {
-    const medir = () => setLargura(caixa.current!.clientWidth)
+    const medir = () => setCaixa({ largura: caixa.current!.clientWidth, alto: caixa.current!.clientHeight })
     medir()
     const o = new ResizeObserver(medir)
     o.observe(caixa.current!)
@@ -51,8 +55,8 @@ export function Gantt({ l, plano, aoAbrir }: { l: Detalhe; plano: Plano; aoAbrir
     return { inicio, dias: diasEntre(inicio, datas.at(-1)!) + 4 }
   }, [l, exec, plano, base.hoje, encerrado])
 
-  const rotulo = largura < 620 ? 136 : 256
-  const w = Math.max(largura < 620 ? 15 : 13, (largura - rotulo) / dias)
+  const rotulo = estreito ? 148 : 288
+  const w = Math.max(estreito ? 15 : 13, (largura - rotulo) / dias)
   const x = (d: Dia) => diasEntre(inicio, d)
   const linhas: Linha[] = exec.fases.flatMap((fase): Linha[] => {
     const fechada = fechadas.has(fase.chave)
@@ -64,7 +68,7 @@ export function Gantt({ l, plano, aoAbrir }: { l: Detalhe; plano: Plano; aoAbrir
       ]),
     ]
   })
-  const topo = new Map(linhas.map((r, i) => [r.id, EIXO + i * LINHA]))
+  const topo = new Map(linhas.map((r, i) => [r.id, i * LINHA]))
   const meio = (id: string) => topo.get(id)! + LINHA / 2
 
   const trecho = (id: string): Trecho | null => {
@@ -85,6 +89,8 @@ export function Gantt({ l, plano, aoAbrir }: { l: Detalhe; plano: Plano; aoAbrir
   const pronto = largura > 0
   useEffect(() => { if (pronto && !encerrado) caixa.current!.scrollLeft = (diasEntre(inicio, base.hoje) - 2) * w }, [pronto, inicio])
 
+  useEffect(() => { if (escolhido && !estreito) caixa.current!.querySelector('.escolhido')?.scrollIntoView({ block: 'nearest' }) }, [escolhido, estreito])
+
   const seta = (de: string, para: string, classe: string) => {
     const a = topo.has(de) && trecho(de)
     const b = topo.has(para) && trecho(para)
@@ -97,14 +103,31 @@ export function Gantt({ l, plano, aoAbrir }: { l: Detalhe; plano: Plano; aoAbrir
   const vizinhas: [string, string][] = foco && leitura.grafo.has(foco)
     ? [...leitura.grafo.get(foco)!.map((d): [string, string] => [d, foco]), ...[...leitura.grafo].filter(([, d]) => d.includes(foco)).map(([k]): [string, string] => [foco, k])]
     : []
-  const altura = EIXO + linhas.length * LINHA + 6
+  const altura = Math.max(linhas.length * LINHA + 8, travada ? alto - EIXO : 0)
   const colunas = Array.from({ length: dias }, (_, i) => somarDias(inicio, i))
   const passo = w >= 17 ? 1 : 2
   const lanc = x(l.data)
+  const criticos = encerrado ? 0 : exec.tarefas.filter((t) => plano.nos.get(t.chave)!.critico).length
 
   return (
     <div className="gantt" ref={caixa} style={{ gridTemplateColumns: `${rotulo}px ${dias * w}px` }}>
-      <ul className="gantt-nomes" style={{ paddingTop: EIXO }}>
+      <div className="gantt-canto">{criticos > 0 && <><i className="q-critico" />{plural(criticos, 'item crítico', 'itens críticos')}</>}</div>
+      <svg className="gantt-eixo" width={dias * w} height={EIXO} aria-hidden="true">
+        {colunas.map((d, i) => {
+          const parado = cal.parado(d)
+          const [, m, n] = d.split('-')
+          return (
+            <g key={d}>
+              {parado && <rect className={semana(d) % 6 ? 'dia-feriado' : 'dia-parado'} x={i * w} y="22" width={w + 0.5} height="24" />}
+              {(n === '01' || i === 0) && (i > 0 || Number(n) < 27) && <text className="mes" x={i * w + 3} y="15">{MESES[Number(m) - 1]}</text>}
+              {d === base.hoje && !encerrado && <rect className="hoje-fundo" x={(i + 0.5) * w - 11} y="25" width="22" height="18" rx="2" />}
+              {(d === base.hoje || (i % passo === 0 && (passo === 1 || Math.abs(diasEntre(d, base.hoje)) > 1))) && <text className={`numero ${d === base.hoje && !encerrado ? 'hoje' : ''}`} x={(i + 0.5) * w} y="38">{Number(n)}</text>}
+            </g>
+          )
+        })}
+        <g className="lancamento"><line x1={lanc * w} x2={lanc * w} y1="2" y2={EIXO} /><path d={`M${lanc * w},2h52l-5,9l5,9h-52z`} /><text x={lanc * w + 6} y="15.5">{curta(l.data)}</text></g>
+      </svg>
+      <ul className="gantt-nomes" style={{ ['--linha-alta' as string]: `${LINHA}px` }}>
         {linhas.map((r) => {
           if (r.tipo === 'fase') {
             const daFase = exec.tarefas.filter((t) => t.fase === r.fase.chave)
@@ -116,7 +139,7 @@ export function Gantt({ l, plano, aoAbrir }: { l: Detalhe; plano: Plano; aoAbrir
           }
           const marca = r.tipo === 'item' ? marcaDe(r.t, l, leitura.esperando(r.id).length > 0) : null
           return (
-            <li key={r.id} className={`${foco === r.id ? 'foco' : ''} ${marca === 'dispensada' ? 'riscado' : ''}`}>
+            <li key={r.id} className={`${foco === r.id ? 'foco' : ''} ${escolhido === r.id ? 'escolhido' : ''} ${marca === 'dispensada' ? 'riscado' : ''}`}>
               <button type="button" onClick={() => aoAbrir(r.id)} onPointerEnter={() => setFoco(r.id)} onPointerLeave={() => setFoco(null)} onFocus={() => setFoco(r.id)} onBlur={() => setFoco(null)}>
                 <i className={marca ? `m m-${marca}` : `m m-portao ${r.tipo === 'portao' && r.fase.liberadaEm ? 'aberto' : ''}`} aria-hidden="true" />
                 <span>{r.tipo === 'item' ? r.t.nome : r.fase.portao}</span><small>{setor(r.tipo === 'item' ? r.t.setor : r.fase.setor)}</small>
@@ -127,25 +150,11 @@ export function Gantt({ l, plano, aoAbrir }: { l: Detalhe; plano: Plano; aoAbrir
       </ul>
       <svg width={dias * w} height={altura} role="img" aria-label={`Linha do tempo de ${l.ficha.nome}`}>
         <defs><pattern id={hachura} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" className="h-fundo" /><rect width="2" height="5" className="h-risco" /></pattern></defs>
-        {colunas.map((d, i) => {
-          const parado = cal.parado(d)
-          const [, m, n] = d.split('-')
-          const feriado = parado && parado !== 'Sábado' && parado !== 'Domingo'
-          return (
-            <g key={d}>
-              {parado && <rect className={feriado ? 'dia-feriado' : 'dia-parado'} x={i * w} y={EIXO - 16} width={w + 0.5} height={altura}><title>{parado}</title></rect>}
-              {(n === '01' || i === 0) && (i > 0 || Number(n) < 27) && <text className="mes" x={i * w + 3} y="14">{MES[Number(m) - 1]}</text>}
-              {(d === base.hoje || (i % passo === 0 && (passo === 1 || Math.abs(diasEntre(d, base.hoje)) > 1))) && <text className={`numero ${d === base.hoje ? 'hoje' : ''}`} x={(i + 0.5) * w} y={EIXO - 6}>{Number(n)}</text>}
-            </g>
-          )
-        })}
-        {!encerrado && <rect className="faixa-hoje" x={x(base.hoje) * w} y={EIXO - 1} width={w} height={altura} />}
+        {colunas.map((d, i) => { const parado = cal.parado(d); return parado && <rect key={d} className={semana(d) % 6 ? 'dia-feriado' : 'dia-parado'} x={i * w} y="0" width={w + 0.5} height={altura}><title>{parado}</title></rect> })}
+        {!encerrado && <rect className="faixa-hoje" x={x(base.hoje) * w} y="0" width={w} height={altura} />}
         {linhas.map((r) => r.tipo === 'fase' && <rect key={r.id} className="faixa-fase" x="0" y={topo.get(r.id)} width={dias * w} height={LINHA} />)}
         {foco && topo.has(foco) && <rect className="faixa-foco" x="0" y={topo.get(foco)} width={dias * w} height={LINHA} />}
-        <g className="lancamento">
-          <line x1={lanc * w} x2={lanc * w} y1="4" y2={altura} />
-          <path d={`M${lanc * w},4h${46}l-5,7l5,7h${-46}z`} /><text x={lanc * w + 6} y="15">{curta(l.data)}</text>
-        </g>
+        <g className="lancamento"><line x1={lanc * w} x2={lanc * w} y1="0" y2={altura} /></g>
         {!encerrado && plano.ligacoes.map(([a, b]) => seta(a, b, 'critica'))}
         {vizinhas.map(([a, b]) => seta(a, b, 'vizinha'))}
         {linhas.map((r) => {
@@ -156,7 +165,7 @@ export function Gantt({ l, plano, aoAbrir }: { l: Detalhe; plano: Plano; aoAbrir
             if (!ts.length) return null
             const de = Math.min(...ts.map((t) => t.de)) * w
             const fim = Math.max(...ts.map((t) => t.fim)) * w
-            return <g key={r.id}><rect className={r.fase.liberadaEm ? 'b-feita' : 'b-livre'} x={de} y={y + 4} width={fim - de} height={BARRA - 8} rx="3" /><path className={`losango ${r.fase.liberadaEm ? 'aberto' : ''}`} d={`M${fim},${y}l7,7l-7,7l-7,-7z`} /></g>
+            return <g key={r.id}><rect className={r.fase.liberadaEm ? 'b-feita' : 'b-livre'} x={de} y={y + 4} width={fim - de} height={BARRA - 8} rx="1" /><path className={`losango ${r.fase.liberadaEm ? 'aberto' : ''}`} d={`M${fim},${y}l7,7l-7,7l-7,-7z`} /></g>
           }
           const t = trecho(r.id)
           if (!t) return null
@@ -176,8 +185,8 @@ export function Gantt({ l, plano, aoAbrir }: { l: Detalhe; plano: Plano; aoAbrir
           return (
             <g key={r.id} className="alvo" {...ponteiro}>
               {titulo}{prazo}
-              <rect className={classe} x={t.de * w + 1} y={y + 0.5} width={Math.max((t.fim - t.de) * w - 2, 4)} height={BARRA - 1} rx="4" />
-              {estouro !== null && <rect fill={`url(#${hachura})`} x={estouro * w + 1} y={y + 0.5} width={(t.fim - estouro) * w - 2} height={BARRA - 1} rx="4" />}
+              <rect className={classe} x={t.de * w + 1} y={y + 0.5} width={Math.max((t.fim - t.de) * w - 2, 4)} height={BARRA - 1} rx="2" />
+              {estouro !== null && <rect fill={`url(#${hachura})`} x={estouro * w + 1} y={y + 0.5} width={(t.fim - estouro) * w - 2} height={BARRA - 1} rx="2" />}
               {marco}
             </g>
           )

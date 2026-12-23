@@ -3,9 +3,11 @@ import { criarCalendario } from '../core/calendario.ts'
 import { Ctx, type Base, type Resumo } from './contexto.ts'
 import { useDados } from './kit/api.ts'
 import { useRota } from './kit/rota.ts'
-import { Casca, Estado, Vazio } from './kit/ui.tsx'
+import { Cabeca, Estado, Vazio } from './kit/ui.tsx'
+import { Quadro } from './Quadro.tsx'
 import { Calendario } from './telas/Calendario.tsx'
 import { Carteira } from './telas/Carteira.tsx'
+import { NovoLancamento } from './telas/Dialogos.tsx'
 import { Editor } from './telas/Editor.tsx'
 import { Lancamento } from './telas/Lancamento.tsx'
 import { Modelos } from './telas/Modelos.tsx'
@@ -25,29 +27,35 @@ export function App() {
   const recarregar = useCallback(() => Promise.all([rb(), rl()]), [rb, rl])
   const por = base.dados?.pessoas.find((p) => p.nome === pessoa)?.nome ?? base.dados?.pessoas[0]?.nome ?? ''
   const trocar = (nome: string) => { setPessoa(nome); try { localStorage.setItem(LEMBRAR, nome) } catch { /* sem armazenamento, vale só nesta visita */ } }
-  const comSetor = lista.dados?.flatMap((l) => l.alertas).filter((a) => !a.espera.length).length
+  const [novo, setNovo] = useState(false)
+  const [a, b, c] = partes
+  const inicio = !a || a === 'l'
+  const ativos = lista.dados?.filter((l) => l.situacao === 'ativo') ?? []
+  const maisApertado = ativos.toSorted((x, y) => x.folga - y.folga)[0]
+  const alvo = b && inicio ? Number(b) : maisApertado?.id
 
   const tela = () => {
-    const [a, b, c] = partes
-    if (!a || a === 'l') return <Lancamento id={b ? Number(b) : null} aba={c ?? 'linha'} />
+    if (inicio) return <Lancamento id={alvo ?? null} aba={c ?? 'linha'} />
     if (a === 'setores') return <Setores />
     if (a === 'lancamentos') return <Carteira />
     if (a === 'modelos') return b ? <Editor key={b} id={Number(b)} /> : <Modelos />
     if (a === 'calendario') return <Calendario />
-    return <><h1>Página não encontrada</h1><Vazio><a href="#/">Voltar ao início</a></Vazio></>
+    return <><Cabeca titulo="Página não encontrada" /><Vazio><a href="#/">Voltar à contagem</a></Vazio></>
   }
   return (
-    <Casca nome="Ciclo de Lançamentos"
-      itens={[
-        { para: partes[0] === 'l' ? `/l/${partes[1]}` : '/', rotulo: 'Contagem' }, { para: '/setores', rotulo: 'Setores', conta: comSetor },
-        { para: '/lancamentos', rotulo: 'Lançamentos' }, { para: '/modelos', rotulo: 'Modelos' }, { para: '/calendario', rotulo: 'Calendário' },
-      ]}
-      rodape={base.dados && <label className="pessoa">Você<select value={por} onChange={(e) => trocar(e.target.value)}>{base.dados.pessoas.map((p) => <option key={p.id} value={p.nome}>{p.nome}, {p.setor}</option>)}</select></label>}>
-      <Estado carregando={!base.dados || !lista.dados} erro={base.erro ?? lista.erro}>
-        {base.dados && lista.dados && (
-          <Ctx value={{ base: base.dados, cal, lista: lista.dados, por, recarregar, setor: (id) => base.dados!.setores.find((s) => s.id === id)?.nome ?? '' }}>{tela()}</Ctx>
-        )}
-      </Estado>
-    </Casca>
+    <div className={`app ${inicio || (a === 'modelos' && b) ? 'app-fixo' : ''}`}>
+      <Quadro cheio={inicio} ativos={ativos} atual={alvo} pessoas={base.dados?.pessoas ?? []} por={por} aoTrocar={trocar} aoCriar={() => setNovo(true)} pronto={!!lista.dados}
+        conta={ativos.flatMap((l) => l.alertas).filter((x) => !x.espera.length).length} />
+      <main>
+        <Estado carregando={!base.dados || !lista.dados} erro={base.erro ?? lista.erro}>
+          {base.dados && lista.dados && (
+            <Ctx value={{ base: base.dados, cal, lista: lista.dados, por, recarregar, criar: () => setNovo(true), setor: (id) => base.dados!.setores.find((s) => s.id === id)?.nome ?? '' }}>
+              {tela()}
+              {novo && <NovoLancamento aoFechar={() => setNovo(false)} />}
+            </Ctx>
+          )}
+        </Estado>
+      </main>
+    </div>
   )
 }

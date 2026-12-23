@@ -7,7 +7,7 @@ import type { Versao } from '../../server/repo.ts'
 import { TIPOS, diasUteis, plural, useApp, type ModeloResumo } from '../contexto.ts'
 import { api, useDados } from '../kit/api.ts'
 import { centavos, data } from '../kit/formato.ts'
-import { Botao, Campo, Cartao, Dialogo, Estado, Selo, Topo, tentar } from '../kit/ui.tsx'
+import { Botao, Cabeca, Campo, Dialogo, ESTREITO, Estado, Lateral, Selo, tentar, useMidia } from '../kit/ui.tsx'
 
 interface Modelo { id: number; nome: string; tipo: ModeloResumo['tipo']; versoes: Versao[] }
 const chaveNova = (prefixo: string, usadas: string[]) => { let n = 1; while (usadas.includes(`${prefixo}-${n}`)) n++; return `${prefixo}-${n}` }
@@ -23,8 +23,10 @@ function Edicao({ m, aoPublicar }: { m: Modelo; aoPublicar: () => Promise<void> 
   const [c, setC] = useState<Conteudo>(atual.conteudo)
   const [item, setItem] = useState<string | null>(null)
   const [nota, setNota] = useState<string | null>(null)
+  const estreito = useMidia(ESTREITO)
   const erros = useMemo(() => validarConteudo(c), [c])
   const r = useMemo(() => roteiro(c), [c])
+  const passo = r.total > 60 ? 20 : r.total > 24 ? 10 : 5
   const dif = useMemo(() => comparar(atual.conteudo, c), [atual, c])
   const mudou = dif.novos.length + dif.removidos.length + dif.mudados.length > 0
   // Chave de item removido não volta a ser usada: na comparação ela pareceria o item antigo.
@@ -40,14 +42,14 @@ function Edicao({ m, aoPublicar }: { m: Modelo; aoPublicar: () => Promise<void> 
 
   return (
     <>
-      <Topo titulo={m.nome} sub={<><a href="#/modelos">Modelos</a>, {TIPOS[m.tipo].toLowerCase()}, v{atual.numero}{r.total > 0 && `, ${diasUteis(r.total)} do começo ao lançamento`}</>}>
+      <Cabeca titulo={<><a href="#/modelos">Modelos</a> {m.nome}</>} sub={<>{TIPOS[m.tipo]}, v{atual.numero}{r.total > 0 && `, ${diasUteis(r.total)} do começo ao lançamento`}</>}>
         {mudou && <Botao tipo="fantasma" onClick={() => setC(atual.conteudo)}>Descartar</Botao>}
         <Botao tipo="primario" disabled={!mudou || erros.length > 0} onClick={() => setNota('')}>Publicar v{atual.numero + 1}</Botao>
-      </Topo>
+      </Cabeca>
       {erros.length > 0 && <ul className="erro erros" role="alert">{erros.map((e) => <li key={e}>{e}</li>)}</ul>}
-      <Cartao className="editor">
-        <div className="rolagem"><div className="editor-corpo">
-          <div className="editor-linha editor-topo" aria-hidden="true"><span>Item</span><span>Setor</span><span>Dias</span><span className="regua"><i>{r.total > 0 ? `T−${r.total}` : ''}</i><i>Lançamento</i></span><span /></div>
+      <div className="palco">
+        <div className="editor" style={{ ['--cinco' as string]: `${500 / Math.max(r.total, 5)}%` }}>
+          <div className="editor-linha editor-topo" aria-hidden="true"><span>Item</span><span>Setor</span><span>Dias</span><span className="regua">{r.total > 0 && Array.from({ length: Math.floor(r.total / passo) + 1 }, (_, i) => i * passo).map((d) => <i key={d} style={{ right: `${(d / r.total) * 100}%` }}>{d ? `T−${d}` : 'T'}</i>)}</span><span /></div>
           {c.fases.map((f, i) => (
             <section key={f.chave}>
               <div className="editor-fase">
@@ -61,22 +63,21 @@ function Edicao({ m, aoPublicar }: { m: Modelo; aoPublicar: () => Promise<void> 
                 const p = r.itens.get(t.chave)
                 const aviso = [t.deps.length && `depois de ${t.deps.map((d) => c.itens.find((x) => x.chave === d)?.nome || 'item sem nome').join(', ')}`, t.regra.length && `ficha: ${t.regra.map(descreverCondicao).join(', ')}`].filter(Boolean).join('; ')
                 return (
-                  <div key={t.chave} className="editor-linha">
+                  <div key={t.chave} className={`editor-linha ${item === t.chave ? 'escolhido' : ''}`}>
                     <div><input aria-label="Nome do item" maxLength={60} placeholder="Nome do item" value={t.nome} onChange={(e) => mudarItem(t.chave, { nome: e.target.value })} />{aviso && <small title={aviso}>{aviso}</small>}</div>
                     <select aria-label={`Setor de ${t.nome}`} value={t.setor} onChange={(e) => mudarItem(t.chave, { setor: Number(e.target.value) })}>{setores}</select>
                     <input aria-label={`Dias de ${t.nome}`} type="number" min="1" max="90" value={t.dias || ''} onChange={(e) => mudarItem(t.chave, { dias: Math.trunc(Number(e.target.value)) })} />
                     <span className="regua">{p && r.total > 0 && <u className={p.critico ? 'critico' : ''} title={`T−${p.de} a T−${p.ate}`} style={{ left: `${(1 - p.de / r.total) * 100}%`, width: `${((p.de - p.ate) / r.total) * 100}%` }} />}</span>
-                    <Botao pequeno onClick={() => setItem(t.chave)}>Editar</Botao>
+                    <Botao pequeno aria-pressed={item === t.chave} onClick={() => setItem(t.chave)}>Editar</Botao>
                   </div>
                 )
               })}
               <div className="editor-linha editor-portao"><div><i className="m m-portao" aria-hidden="true" /><input aria-label="Nome do portão" maxLength={40} value={f.portao} onChange={(e) => mudarFase(f.chave, { portao: e.target.value })} /></div><select aria-label="Setor do portão" value={f.setor} onChange={(e) => mudarFase(f.chave, { setor: Number(e.target.value) })}>{setores}</select></div>
             </section>
           ))}
-        </div></div>
-        {c.fases.length < 8 && <div className="editor-pe"><Botao onClick={() => { const chave = chaveNova('fase', usadas); setC((a) => ({ ...a, fases: [...a.fases, { chave, nome: 'Nova fase', portao: 'Aprovar', setor: base.setores[0]!.id }] })) }}>Nova fase</Botao></div>}
-      </Cartao>
-      <Cartao titulo="Versões">
+          {c.fases.length < 8 && <div className="editor-pe"><Botao onClick={() => { const chave = chaveNova('fase', usadas); setC((a) => ({ ...a, fases: [...a.fases, { chave, nome: 'Nova fase', portao: 'Aprovar', setor: base.setores[0]!.id }] })) }}>Nova fase</Botao></div>}
+        </div>
+        {(estreito || !item) && <section className="lateral versoes-lado"><h2>Versões</h2>
         <ol className="versoes">{m.versoes.map((v, i) => {
           const anterior = m.versoes[i + 1]
           return (
@@ -86,8 +87,9 @@ function Edicao({ m, aoPublicar }: { m: Modelo; aoPublicar: () => Promise<void> 
             </li>
           )
         })}</ol>
-      </Cartao>
-      {item && c.itens.some((t) => t.chave === item) && <EditarItem c={c} t={c.itens.find((t) => t.chave === item)!} aoMudar={(p) => mudarItem(item, p)} aoRemover={() => remover(item)} aoFechar={() => setItem(null)} setores={setores} />}
+        </section>}
+        {item && c.itens.some((t) => t.chave === item) && <EditarItem key={item} c={c} t={c.itens.find((t) => t.chave === item)!} aoMudar={(p) => mudarItem(item, p)} aoRemover={() => remover(item)} aoFechar={() => setItem(null)} setores={setores} />}
+      </div>
       {nota !== null && (
         <Dialogo titulo={`Publicar v${atual.numero + 1}`} aoFechar={() => setNota(null)} pe={<><Botao onClick={() => setNota(null)}>Voltar</Botao><Botao tipo="primario" disabled={!nota.trim()} onClick={publicar}>Publicar</Botao></>}>
           <Mudancas d={dif} />
@@ -100,8 +102,8 @@ function Edicao({ m, aoPublicar }: { m: Modelo; aoPublicar: () => Promise<void> 
 
 const Mudancas = ({ d }: { d: Diferenca }) => (
   <ul className="mudancas">
-    {d.novos.map((n) => <li key={`n${n}`} className="tom-bom">+ {n || 'item sem nome'}</li>)}
-    {d.removidos.map((n) => <li key={`r${n}`} className="tom-ruim">− {n}</li>)}
+    {d.novos.map((n) => <li key={`n${n}`} className="nova">+ {n || 'item sem nome'}</li>)}
+    {d.removidos.map((n) => <li key={`r${n}`} className="mudo"><s>{n}</s></li>)}
     {d.mudados.map((x, i) => <li key={`m${i}`}>{x.nome}: {x.em.join(', ')}</li>)}
   </ul>
 )
@@ -119,12 +121,12 @@ function EditarItem({ c, t, aoMudar, aoRemover, aoFechar, setores }: { c: Conteu
     aoMudar({ regra: t.regra.map((r) => r.campo === k ? (n ? { campo: k, minimo: n } : { campo: k }) : r) })
   }
   return (
-    <Dialogo titulo={t.nome || 'Novo item'} aoFechar={aoFechar} largo pe={<><Botao tipo="perigo" onClick={aoRemover}>Excluir item</Botao><span className="cresce" /><Botao tipo="primario" onClick={aoFechar}>Pronto</Botao></>}>
+    <Lateral titulo={t.nome || 'Novo item'} aoFechar={aoFechar} pe={<><Botao tipo="perigo" onClick={aoRemover}>Excluir item</Botao><span className="cresce" /><Botao tipo="primario" onClick={aoFechar}>Pronto</Botao></>}>
       <div className="f2">
         <Campo rotulo="Nome">{(i) => <input id={i} autoFocus maxLength={60} value={t.nome} onChange={(e) => aoMudar({ nome: e.target.value })} />}</Campo>
         <Campo rotulo="Dias úteis">{(i) => <input id={i} type="number" min="1" max="90" value={t.dias || ''} onChange={(e) => aoMudar({ dias: Math.trunc(Number(e.target.value)) })} />}</Campo>
       </div>
-      <div className="f2">
+      <div className="f2 f2-igual">
         <Campo rotulo="Setor">{(i) => <select id={i} value={t.setor} onChange={(e) => aoMudar({ setor: Number(e.target.value) })}>{setores}</select>}</Campo>
         <Campo rotulo="Fase">{(i) => <select id={i} value={t.fase} onChange={(e) => aoMudar({ fase: e.target.value })}>{c.fases.map((f) => <option key={f.chave} value={f.chave}>{f.nome}</option>)}</select>}</Campo>
       </div>
@@ -143,6 +145,6 @@ function EditarItem({ c, t, aoMudar, aoRemover, aoFechar, setores }: { c: Conteu
         ))}
         <select aria-label="Adicionar condição" value="" onChange={(e) => aoMudar({ regra: [...t.regra, { campo: e.target.value as CampoFicha }] })}><option value="" disabled>{t.regra.length ? 'Mais uma condição' : 'Conclusão manual'}</option>{livres.map((k) => <option key={k} value={k}>{CAMPOS[k].rotulo}</option>)}</select>
       </fieldset>
-    </Dialogo>
+    </Lateral>
   )
 }

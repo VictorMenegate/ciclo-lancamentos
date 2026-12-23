@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { lerExecucao } from '../../core/fluxo.ts'
 import { descreverCondicao, faltas, gtinValido, margem } from '../../core/regras.ts'
-import type { Ficha as Dados } from '../../core/tipos.ts'
+import type { Campo as CampoFicha, Ficha as Dados } from '../../core/tipos.ts'
 import { useApp, type Detalhe } from '../contexto.ts'
 import { api } from '../kit/api.ts'
 import { centavos } from '../kit/formato.ts'
-import { Botao, Campo, Cartao, avisar, tentar } from '../kit/ui.tsx'
+import { Botao, Campo, avisar, tentar } from '../kit/ui.tsx'
 
 type Texto = Record<keyof Dados, string>
 const reais = (c: number | null) => c === null ? '' : (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })
@@ -57,34 +57,38 @@ export function Ficha({ l, aoSalvar }: { l: Detalhe; aoSalvar: () => Promise<unk
     if (r.reabertas.length) avisar(`Reabriu ${nomes(r.reabertas)}`, 'aviso')
   })
   const campo = (k: keyof Dados, rotulo: string, extra: { modo?: 'numeric' | 'decimal'; max?: number } = {}) => (
-    <Campo rotulo={rotulo}>{(i) => <><input id={i} disabled={!ativo} inputMode={extra.modo} maxLength={extra.max ?? 12} aria-invalid={!!erros[k]} value={t[k]} onChange={(e) => setT({ ...t, [k]: e.target.value })} />{erros[k] && <small className="tom-ruim">{erros[k]}</small>}</>}</Campo>
+    <Campo rotulo={rotulo}>{(i) => <><input id={i} disabled={!ativo} inputMode={extra.modo} maxLength={extra.max ?? 12} aria-invalid={!!erros[k]} value={t[k]} onChange={(e) => setT({ ...t, [k]: e.target.value })} />{erros[k] && <small className="tom-aviso">{erros[k]}</small>}</>}</Campo>
+  )
+  const regras = l.exec.tarefas.filter((x) => x.regra.length && x.estado !== 'dispensada')
+  const prontas = regras.filter((x) => !faltas(x.regra, ficha).length).length
+  const conclui = (campos: CampoFicha[]) => regras.filter((x) => campos.includes(x.regra[0]!.campo)).map((x) => {
+    const falta = faltas(x.regra, ficha)
+    const antes = esperando(x.chave)
+    const feita = !aberta(x.chave)
+    return (
+      <li key={x.chave}>
+        <i className={`m m-${falta.length ? feita ? 'conferir' : 'espera' : 'feita'}`} aria-hidden="true" />
+        <div><a href={`#/l/${l.id}?item=${x.chave}`}>{x.nome}</a> <small>{setor(x.setor)}</small>
+          <p>{falta.length ? `Falta ${falta.join(', ')}` : x.regra.map(descreverCondicao).join(', ')}</p>
+          {!feita && !falta.length && <p className="tom-aviso">{antes.length ? `Conclui depois de ${nomes(antes)}` : 'Conclui ao salvar'}</p>}
+        </div>
+      </li>
+    )
+  })
+  const bloco = (titulo: string, campos: CampoFicha[], conteudo: ReactNode) => (
+    <section className="bloco"><h2>{titulo}</h2><div className="bloco-campos">{conteudo}</div><ul className="regras">{conclui(campos)}</ul></section>
   )
   return (
     <form className="ficha" onSubmit={(e) => { e.preventDefault(); void salvar() }}>
-      <Cartao className="ficha-campos">
+      {bloco('Produto', ['nome', 'sku', 'descricao'], <>
         <div className="f2">{campo('nome', 'Nome', { max: 80 })}{campo('sku', 'SKU', { max: 30 })}</div>
-        <Campo rotulo="Descrição">{(i) => <><textarea id={i} disabled={!ativo} rows={5} maxLength={5000} value={t.descricao} onChange={(e) => setT({ ...t, descricao: e.target.value })} /><small className="mudo">{t.descricao.trim().length} caracteres</small></>}</Campo>
-        <div className="f2">{campo('gtin', 'GTIN', { modo: 'numeric', max: 14 })}{campo('ncm', 'NCM', { modo: 'numeric', max: 8 })}</div>
-        <div className="f4">{campo('pesoG', 'Peso (g)', { modo: 'numeric' })}{campo('alturaMm', 'Altura (mm)', { modo: 'numeric' })}{campo('larguraMm', 'Largura (mm)', { modo: 'numeric' })}{campo('comprimentoMm', 'Compr. (mm)', { modo: 'numeric' })}</div>
-        <div className="f4">{campo('custo', 'Custo (R$)', { modo: 'decimal' })}{campo('preco', 'Preço (R$)', { modo: 'decimal' })}{campo('fotos', 'Fotos', { modo: 'numeric' })}{campo('estoque', 'Estoque', { modo: 'numeric' })}</div>
-        <div className="ficha-pe"><span className="mudo">Margem bruta {m === null ? 'sem dados' : `${m}%`}</span>{ativo && <Botao type="submit" tipo="primario" disabled={!sujo || Object.keys(erros).length > 0}>Salvar ficha</Botao>}</div>
-      </Cartao>
-      <Cartao titulo="O que a ficha conclui">
-        <ul className="regras">{l.exec.tarefas.filter((x) => x.regra.length && x.estado !== 'dispensada').map((x) => {
-          const falta = faltas(x.regra, ficha)
-          const antes = esperando(x.chave)
-          const feita = !aberta(x.chave)
-          return (
-            <li key={x.chave} className={falta.length ? '' : 'ok'}>
-              <i className={`m m-${falta.length ? feita ? 'conferir' : 'espera' : 'feita'}`} aria-hidden="true" />
-              <div><a href={`#/l/${l.id}?item=${x.chave}`}>{x.nome}</a><small>{setor(x.setor)}</small>
-                <p>{falta.length ? `Falta ${falta.join(', ')}` : x.regra.map(descreverCondicao).join(', ')}</p>
-                {!feita && !falta.length && <p className="tom-aviso">{antes.length ? `Conclui depois de ${nomes(antes)}` : 'Conclui ao salvar'}</p>}
-              </div>
-            </li>
-          )
-        })}</ul>
-      </Cartao>
+        <Campo rotulo="Descrição">{(i) => <><textarea id={i} disabled={!ativo} rows={4} maxLength={5000} value={t.descricao} onChange={(e) => setT({ ...t, descricao: e.target.value })} /><small>{t.descricao.trim().length} caracteres</small></>}</Campo>
+      </>)}
+      {bloco('Fiscal', ['gtin', 'ncm'], <div className="f2">{campo('gtin', 'GTIN', { modo: 'numeric', max: 14 })}{campo('ncm', 'NCM', { modo: 'numeric', max: 8 })}</div>)}
+      {bloco('Embalado', ['pesoG', 'alturaMm', 'larguraMm', 'comprimentoMm'], <div className="f4">{campo('pesoG', 'Peso (g)', { modo: 'numeric' })}{campo('alturaMm', 'Altura (mm)', { modo: 'numeric' })}{campo('larguraMm', 'Largura (mm)', { modo: 'numeric' })}{campo('comprimentoMm', 'Compr. (mm)', { modo: 'numeric' })}</div>)}
+      {bloco('Preço', ['custo', 'preco', 'margem'], <div className="f3">{campo('custo', 'Custo (R$)', { modo: 'decimal' })}{campo('preco', 'Preço (R$)', { modo: 'decimal' })}<p className="margem">Margem bruta<b>{m === null ? 'sem dados' : `${m}%`}</b></p></div>)}
+      {bloco('Venda', ['fotos', 'estoque'], <div className="f2 f2-igual">{campo('fotos', 'Fotos', { modo: 'numeric' })}{campo('estoque', 'Estoque', { modo: 'numeric' })}</div>)}
+      <div className="ficha-pe"><p><b>{prontas} de {regras.length}</b> itens cumpridos pela ficha</p>{ativo && <Botao type="submit" tipo="primario" disabled={!sujo || Object.keys(erros).length > 0}>Salvar ficha</Botao>}</div>
     </form>
   )
 }
