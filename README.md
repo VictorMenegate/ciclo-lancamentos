@@ -2,24 +2,26 @@
 
 Do rascunho à venda: checklists com dependências para lançar produtos, com os prazos contados para trás a partir da data de lançamento.
 
-![Quadro com a contagem de cada lançamento e, embaixo, a linha do tempo de um deles com o caminho crítico](docs/inicio.png)
+![Contagem regressiva em palhetas, o lançamento desenhado como um foguete na torre e, embaixo, a linha do tempo com o caminho crítico](docs/inicio.png)
 
 A loja, os produtos, as pessoas e os canais são fictícios. Não há integração com nenhum sistema externo.
 
 ## O que faz
 
-- **Contagem**: um quadro de partidas com os lançamentos ativos, os dias úteis que faltam, a data prevista no ritmo atual e a folga. Nas outras telas ele encolhe para uma linha, com o lançamento mais apertado.
+- **Contagem**: os dias úteis que faltam, em palhetas, e um foguete que mostra o andamento: cada fase é um estágio que se enche, cada portão é um braço da torre que recolhe quando alguém libera. Ao lado, o quadro de partidas com todos os lançamentos ativos. Nas outras telas ele encolhe para uma linha, com o mais apertado.
 - **Linha do tempo**: o que foi feito, o que está previsto, o prazo de cada item e o caminho crítico. O trecho depois do prazo aparece hachurado.
 - **Portões**: cada fase termina num portão, que alguém libera. O último é o próprio lançamento.
 - **Ficha que conclui itens**: um item pode ter uma regra, como “GTIN preenchido” ou “margem de ao menos 40%”, e se conclui sozinho quando a ficha a cumpre.
 - **Setores**: o que está atrasado, vai atrasar ou ficou sem folga, separando o que depende do setor do que espera por outro.
 - **Modelos** para produto próprio, revenda e escala (ampliar um produto que já vende), com editor e histórico de versões.
-- **Lançamentos** em andamento, lançados e cancelados na mesma régua de tempo, com a data marcada e a real.
+- **Lançamentos** em andamento, lançados e cancelados na mesma régua de tempo, com a data marcada, a real e a rota de cada um.
 - **Calendário** com feriados nacionais e folgas da loja, que entram na conta dos prazos.
 
-![Setores lado a lado, como portões: o que cada um precisa fazer e quem está segurando a fila](docs/setores.png)
+![Setores lado a lado, como hangares: o que cada um precisa fazer e quem está segurando a fila](docs/setores.png)
 
-![Editor de modelo, com cada item posicionado em dias antes do lançamento](docs/modelo.png)
+![Rotas de todos os lançamentos, do dia em que começaram à data marcada](docs/lancamentos.png)
+
+![Modelos como foguetes deitados, com um estágio por fase e o comprimento pelo prazo](docs/modelos.png)
 
 ## Como rodar
 
@@ -63,7 +65,7 @@ Para desenvolver, `pnpm dev` abre a interface em http://localhost:5173 com a API
 ```
 src/core/     regras puras: calendário, grafo, plano, fluxo, regras da ficha e alertas
 src/server/   esquema, dados de exemplo, repositório e rotas (Hono + SQLite)
-src/web/      telas em React; a linha do tempo e as simulações usam o mesmo core da API
+src/web/      telas em React e ilustrações em SVG (`Arte.tsx`); a linha do tempo e as simulações usam o mesmo core da API
 src/demo/     adaptador de banco para o navegador
 tests/        regras e API
 ```

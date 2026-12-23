@@ -3,7 +3,7 @@
     { "nome": "inicio", "rota": "/" },
     { "nome": "setores", "rota": "/setores" },
     { "nome": "ficha", "rota": "/l/1/ficha" },
-    { "nome": "modelo", "rota": "/modelos/1" },
+    { "nome": "modelos", "rota": "/modelos" },
     { "nome": "calendario", "rota": "/calendario" },
     { "nome": "lancamentos", "rota": "/lancamentos" }
   ]
