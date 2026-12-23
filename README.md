@@ -2,6 +2,8 @@
 
 Do rascunho à venda: checklists com dependências para lançar produtos, com os prazos contados para trás a partir da data de lançamento.
 
+**[Abrir no navegador](https://victormenegate.github.io/projetos/ciclo-lancamentos/)**, sem instalar nada. Feito com React, TypeScript, API REST em Node.js, SQL, testes automatizados, Docker e integração contínua.
+
 ![Contagem regressiva em palhetas, o lançamento desenhado como um foguete na torre e, embaixo, a linha do tempo com o caminho crítico](docs/inicio.png)
 
 A loja, os produtos, as pessoas e os canais são fictícios. Não há integração com nenhum sistema externo.
